@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NEON RUN — US City Motorcycle Racing</title>
+<meta name="theme-color" content="#080d17">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b13;color:#fff;font-family:Inter,system-ui,Arial,sans-serif}#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,#02040ac9 100%);z-index:2}
+.hud{position:fixed;z-index:3;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:12px}
+.brand{font-weight:1000;letter-spacing:.16em;font-size:clamp(15px,2vw,23px);text-shadow:0 0 18px #00d9ff}.brand small{display:block;color:#8ca5bc;font-size:9px;letter-spacing:.34em;margin-top:3px}
+.panel{background:#071321b8;border:1px solid #8bdfff40;backdrop-filter:blur(12px);border-radius:12px;padding:10px 14px;min-width:92px;box-shadow:0 8px 30px #0006}
+.stats{display:flex;gap:8px}.label{font-size:9px;color:#91a9bd;letter-spacing:.16em}.value{font-size:clamp(17px,2.5vw,25px);font-weight:900;font-variant-numeric:tabular-nums}.unit{font-size:10px;color:#00eaff;margin-left:3px}
+#progress{height:4px;background:#263848;border-radius:5px;margin-top:7px;overflow:hidden}#bar{height:100%;width:0;background:linear-gradient(90deg,#00d9ff,#9bffda);box-shadow:0 0 12px #00d9ff}
+#overlay{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:linear-gradient(180deg,#050a13a8,#050a13c9);padding:20px}
+.card{width:min(520px,94vw);padding:30px 26px;border-radius:22px;background:linear-gradient(145deg,#10243aee,#07111fee);border:1px solid #8ce9ff50;box-shadow:0 20px 90px #000b,0 0 55px #00c8ff18;text-align:center}
+.kicker{font-size:10px;letter-spacing:.35em;color:#00eaff;font-weight:800}.card h1{font-size:clamp(36px,8vw,62px);line-height:.95;margin:13px 0 10px;font-weight:1000;letter-spacing:-.06em}.card h1 span{color:#00eaff;text-shadow:0 0 25px #00dfff66}.card p{color:#a9bfd0;line-height:1.55;font-size:13px}
+button{border:0;border-radius:9px;background:linear-gradient(100deg,#00c8ef,#71ffe0);color:#03121b;font-weight:1000;letter-spacing:.14em;padding:15px 26px;font-size:13px;cursor:pointer;box-shadow:0 0 28px #00dfff44;margin-top:12px}
+.hints{display:flex;justify-content:center;gap:15px;flex-wrap:wrap;color:#8da8ba;font-size:10px;margin-top:17px}
+#toast{position:fixed;z-index:4;top:23%;left:50%;transform:translate(-50%,-10px);opacity:0;transition:.25s;color:#fff;font-weight:900;letter-spacing:.18em;text-shadow:0 0 15px #00eaff;pointer-events:none}
+#touch{position:fixed;z-index:4;bottom:20px;left:0;right:0;display:none;justify-content:space-between;padding:0 20px;pointer-events:none}
+.pad{display:flex;gap:12px}.ctrl{pointer-events:auto;width:64px;height:64px;border-radius:50%;border:1px solid #9eefff77;background:#06172799;color:white;font-size:24px;display:grid;place-items:center;backdrop-filter:blur(8px);touch-action:none;user-select:none}.ctrl:active{background:#00cdeb88}.nitro{width:76px;height:76px;border-color:#ffcb6b99;color:#ffd36b;font-size:11px;font-weight:900}
+@media(pointer:coarse){#touch{display:flex}.hud{top:10px;left:10px;right:10px}.panel{padding:8px 10px}}
+</style></head>
+<body>
+<canvas id="game"></canvas><div id="vignette"></div>
+<div class="hud"><div class="brand">NEON RUN<small>INTERSTATE // NIGHT SHIFT</small></div><div class="stats">
+<div class="panel"><div class="label">SPEED</div><div class="value"><span id="speed">0</span><span class="unit">MPH</span></div></div>
+<div class="panel"><div class="label">DISTANCE</div><div class="value"><span id="dist">0.0</span><span class="unit">MI</span></div></div>
+<div class="panel"><div class="label">SCORE</div><div class="value" id="score">00000</div></div></div></div>
+<div id="toast">NEAR MISS +250</div>
+<div id="touch"><div class="pad"><div class="ctrl" data-key="ArrowLeft">◀</div><div class="ctrl" data-key="ArrowRight">▶</div></div><div class="pad"><div class="ctrl nitro" data-key="Space">NITRO</div></div></div>
+<div id="overlay"><div class="card"><div class="kicker">OPEN-ROAD SURVIVAL // USA</div><h1>OWN THE<br><span>NIGHT.</span></h1><p>Cut through downtown traffic, blast past neon-lit towers and push your superbike to the limit. The longer you ride, the faster and meaner the city gets.</p><button id="start">START YOUR RIDE</button><div class="hints"><span>← → STEER</span><span>SPACE NITRO</span><span>ESC PAUSE</span><span>AVOID TRAFFIC</span></div></div></div>
+<script>
+(()=>{
+const c=document.getElementById('game'),ctx=c.getContext('2d'),$=id=>document.getElementById(id);
+let W=0,H=0,dpr=1,playing=false,paused=false,dead=false,last=0,time=0,dist=0,score=0,speed=0,playerX=0,lean=0,nitro=100,shake=0,flash=0,spawn=0,roadOffset=0,level=1;
+const keys={},traffic=[],particles=[],buildings=[];
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;c.style.width=W+'px';c.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);seedCity()}
+function seedCity(){buildings.length=0;for(let side of [-1,1])for(let i=0;i<18;i++)buildings.push({side,z:i/18,h:.25+Math.random()*.8,w:.08+Math.random()*.1,lit:Math.random(),tone:Math.random()})}
+addEventListener('resize',resize);resize();
+function roadAt(y){let p=Math.max(0,Math.min(1,(y-H*.25)/(H*.78)));let half=(W*.07)+(W*.42)*p;let center=W*.5+Math.sin(time*.16)*W*.025*p;return {center,half,p}}
+function poly(points,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fill()}
+function drawSky(){let g=ctx.createLinearGradient(0,0,0,H*.55);g.addColorStop(0,'#070d20');g.addColorStop(.6,'#152b48');g.addColorStop(1,'#e46b4e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+let moon=ctx.createRadialGradient(W*.78,H*.15,2,W*.78,H*.15,90);moon.addColorStop(0,'#b9edff88');moon.addColorStop(1,'#8adfff00');ctx.fillStyle=moon;ctx.fillRect(W*.78-100,H*.15-100,200,200);
+ctx.fillStyle='#d8f3ff';ctx.globalAlpha=.75;ctx.beginPath();ctx.arc(W*.78,H*.15,19,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+for(let b of buildings){let z=(b.z+time*.025*(.5+b.side*.01))%1;let y=H*.22+z*H*.39;let x=W*.5+b.side*(W*.12+z*W*.42);let h=(.12+b.h*.42)*H*(.25+z);let w=(.025+b.w*.2)*W*(.25+z);ctx.fillStyle=b.tone>.5?'#101c31':'#17233a';ctx.fillRect(x-w/2,y-h,w,h);ctx.fillStyle='#00d9ff';ctx.globalAlpha=.12+b.lit*.2;for(let yy=y-h+8;yy<y-5;yy+=12)for(let xx=x-w/2+5;xx<x+w/2-4;xx+=9)if(Math.sin(xx*yy+b.z*20)>.1)ctx.fillRect(xx,yy,3,5);ctx.globalAlpha=1;
+if(z>.25){ctx.strokeStyle='#ff9d65';ctx.globalAlpha=.12;ctx.beginPath();ctx.moveTo(x,y-h);ctx.lineTo(x,y-h-22*z);ctx.stroke();ctx.globalAlpha=1}}
+}
+function drawRoad(){let top=roadAt(H*.25),bot=roadAt(H);poly([[top.center-top.half,H*.25],[top.center+top.half,H*.25],[bot.center+bot.half,H],[bot.center-bot.half,H]],'#242d3a');
+poly([[top.center-top.half-18,H*.25],[top.center-top.half,H*.25],[bot.center-bot.half,H],[bot.center-bot.half-34,H]],'#121d2b');poly([[top.center+top.half,H*.25],[top.center+top.half+18,H*.25],[bot.center+bot.half+34,H],[bot.center+bot.half,H]],'#121d2b');
+for(let s of [-1,1]){let x1=top.center+s*top.half,x2=bot.center+s*bot.half;poly([[x1,H*.25],[x1+s*3,H*.25],[x2+s*8,H],[x2,H]],'#00dfff');}
+for(let lane of [-1/3,1/3])for(let i=0;i<12;i++){let z=((i/12+roadOffset)%1),y=H*.25+z*H*.75;let r=roadAt(y),x=r.center+lane*r.half*2;let len=H*(.008+z*.055);ctx.fillStyle='#e7edf2';ctx.globalAlpha=.35+z*.45;ctx.fillRect(x-1-z*2,y,len*.1,len);ctx.globalAlpha=1}
+for(let i=0;i<24;i++){let z=((i/24+roadOffset*1.4)%1),y=H*.25+z*H*.75,r=roadAt(y);for(let s of [-1,1]){let x=r.center+s*(r.half+12+z*18);ctx.fillStyle='#ffd17a';ctx.globalAlpha=.18+z*.55;ctx.beginPath();ctx.ellipse(x,y,2+z*5,4+z*8,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}}
+}
+function bike(x,y,scale,tilt,color='#e9f7ff'){ctx.save();ctx.translate(x,y);ctx.rotate(tilt);ctx.scale(scale,scale);
+ctx.shadowColor='#00dfff';ctx.shadowBlur=22;ctx.fillStyle='#080c12';ctx.beginPath();ctx.ellipse(0,28,12,30,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+ctx.fillStyle='#10151f';ctx.beginPath();ctx.ellipse(0,-8,19,33,0,0,Math.PI*2);ctx.fill();
+ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,-47);ctx.lineTo(18,-15);ctx.lineTo(13,14);ctx.lineTo(0,30);ctx.lineTo(-13,14);ctx.lineTo(-18,-15);ctx.closePath();ctx.fill();
+ctx.fillStyle='#00dfff';ctx.beginPath();ctx.moveTo(-10,-22);ctx.lineTo(0,-39);ctx.lineTo(10,-22);ctx.lineTo(6,-11);ctx.lineTo(-6,-11);ctx.fill();
+ctx.fillStyle='#f9fdff';ctx.shadowColor='#fff';ctx.shadowBlur=12;ctx.fillRect(-5,20,10,5);ctx.shadowBlur=0;
+ctx.fillStyle='#171c25';ctx.fillRect(-25,-18,50,5);ctx.fillStyle='#9ba9b6';ctx.fillRect(-27,-21,7,4);ctx.fillRect(20,-21,7,4);
+ctx.fillStyle='#1c2531';ctx.beginPath();ctx.arc(0,-5,9,0,Math.PI*2);ctx.fill();ctx.restore()}
+function car(o){let r=roadAt(o.y),x=r.center+o.lane*r.half*1.8,s=.25+o.p*1.15,w=25*s,h=46*s;ctx.save();ctx.translate(x,o.y);ctx.scale(s,s);ctx.shadowColor=o.color;ctx.shadowBlur=12;ctx.fillStyle='#080d15';ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,7);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle=o.color;ctx.beginPath();ctx.roundRect(-w/2+2,-h/2+3,w-4,h-6,6);ctx.fill();ctx.fillStyle='#182b3e';ctx.fillRect(-w/2+5,-h/2+8,w-10,12);ctx.fillStyle='#ff394e';ctx.fillRect(-w/2+3,h/2-7,5,4);ctx.fillRect(w/2-8,h/2-7,5,4);ctx.restore();return x}
+function particle(x,y,color){particles.push({x,y,vx:(Math.random()-.5)*3,vy:Math.random()*3+1,life:1,color})}
+function crash(){playing=false;dead=true;shake=20;for(let i=0;i<35;i++)particle(W/2,H*.82,['#ff5a45','#ffd166','#00eaff'][i%3]);$('overlay').style.display='grid';$('overlay').querySelector('.kicker').textContent='RIDE OVER // LEVEL '+level;$('overlay').querySelector('h1').innerHTML='YOU HIT<br><span>THE LIMIT.</span>';$('overlay').querySelector('p').textContent='Distance '+dist.toFixed(1)+' mi • Score '+score.toLocaleString()+'. The city gets tougher every mile. Ready for another run?';$('start').textContent='RIDE AGAIN'}
+let audio=null,osc=null,gain=null;function sound(){try{audio=new(window.AudioContext||window.webkitAudioContext)();osc=audio.createOscillator();gain=audio.createGain();osc.type='sawtooth';osc.frequency.value=65;gain.gain.value=.025;osc.connect(gain);gain.connect(audio.destination);osc.start()}catch{}}
+function start(){if(audio&&audio.state==='suspended')audio.resume();else sound();traffic.length=0;particles.length=0;time=dist=score=0;speed=0;playerX=0;nitro=100;level=1;dead=false;paused=false;playing=true;$('overlay').style.display='none';last=performance.now();requestAnimationFrame(loop)}
+$('start').onclick=start;
+addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&playing){paused=!paused;if(!paused){last=performance.now();requestAnimationFrame(loop)}else toast('PAUSED')}});addEventListener('keyup',e=>keys[e.code]=false);
+document.querySelectorAll('.ctrl').forEach(el=>{let k=el.dataset.key;el.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>keys[k]=false))});
+function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;$('toast').style.transform='translate(-50%,0)';setTimeout(()=>$('toast').style.opacity=0,850)}
+function loop(now){if(!playing||paused)return;let dt=Math.min((now-last)/1000,.04);last=now;time+=dt;level=1+Math.floor(dist/1.6);let boosting=keys.Space&&nitro>0;let target=boosting?178+level*4:105+Math.min(level*5,75);speed+=(target-speed)*dt*(boosting?2.8:1.2);if(boosting)nitro=Math.max(0,nitro-34*dt);else nitro=Math.min(100,nitro+9*dt);
+let steer=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);playerX+=steer*dt*(1.65+speed/110);playerX=Math.max(-.88,Math.min(.88,playerX));lean+=(steer*.28-lean)*dt*7;dist+=speed*dt/3600;score+=Math.round(speed*dt*1.5);roadOffset=(roadOffset+dt*(.35+speed/90))%1;
+spawn-=dt;if(spawn<=0){let lane=[-.67,0,.67][Math.floor(Math.random()*3)];traffic.push({lane,y:H*.28,p:0,color:['#f04f55','#e7a94c','#4c94d8','#a17ce8'][Math.floor(Math.random()*4)]});spawn=Math.max(.38,1.25-level*.075)*(.7+Math.random()*.65)}
+let py=H*.82,px=W*.5+playerX*W*.34;for(let i=traffic.length-1;i>=0;i--){let o=traffic[i];o.p+=dt*(.16+speed/190+level*.025);o.y=H*.25+o.p*H*.78;if(o.p>1.15){traffic.splice(i,1);continue}let cx=car(o);if(o.p>.81&&o.p<.96&&Math.abs(cx-px)<(22+o.p*20)&&Math.abs(o.y-py)<45){crash();break}else if(!o.passed&&o.p>.83&&Math.abs(cx-px)<65&&Math.abs(cx-px)>35){o.passed=true;score+=250;toast('NEAR MISS  +250');for(let j=0;j<6;j++)particle(px,py,'#00eaff')}}
+if(osc&&audio){osc.frequency.setTargetAtTime(55+speed*.8+(boosting?80:0),audio.currentTime,.06);gain.gain.setTargetAtTime(boosting?.045:.022,audio.currentTime,.08)}
+if(boosting&&Math.random()<.7)particle(px+(Math.random()-.5)*15,py+25,'#00dfff');
+draw();$('speed').textContent=Math.round(speed);$('dist').textContent=dist.toFixed(1);$('score').textContent=String(score).padStart(5,'0');$('bar').style.width=(nitro)+'%';requestAnimationFrame(loop)}
+function draw(){ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.88}drawSky();drawRoad();traffic.sort((a,b)=>a.p-b.p).forEach(car);let px=W*.5+playerX*W*.34,py=H*.82;
+bike(px,py,Math.min(1.3,W/700),lean*1.4);
+for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.x+=p.vx;p.y+=p.vy;p.life-=.025;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.shadowColor=p.color;ctx.shadowBlur=12;ctx.beginPath();ctx.arc(p.x,p.y,2.5*p.life,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;if(p.life<=0)particles.splice(i,1)}ctx.globalAlpha=1;
+if(keys.Space&&nitro>0){let g=ctx.createRadialGradient(px,py+30,1,px,py+80,95);g.addColorStop(0,'#00eaff66');g.addColorStop(1,'#00eaff00');ctx.fillStyle=g;ctx.fillRect(px-100,py,200,130)}
+ctx.restore()}
+function idle(){if(!playing){time+=.006;roadOffset=(roadOffset+.0015)%1;draw();requestAnimationFrame(idle)}}idle();
+})();
+</script></body></html>
