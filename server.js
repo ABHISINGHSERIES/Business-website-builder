@@ -11,6 +11,25 @@ app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: "2mb" }));
 app.use("/api/", rateLimit({ windowMs: 60_000, limit: 15, standardHeaders: true, legacyHeaders: false }));
 
+// Per-account quotas protect shared AI and publishing credentials from abuse.
+// express-rate-limit's in-memory store resets on restart and is per instance.
+const aiUserLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  keyGenerator: req => `user:${req.user.id}`,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "AI usage limit reached. Please try again in an hour." }
+});
+const publishUserLimiter = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000,
+  limit: 5,
+  keyGenerator: req => `user:${req.user.id}`,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Publishing limit reached. Please try again tomorrow." }
+});
+
 async function requireUser(req, res, next) {
   try {
     const token = (req.headers.authorization || "").replace(/^Bearer /, "");
@@ -25,20 +44,24 @@ async function requireUser(req, res, next) {
 app.get("/health", (_req, res) => res.json({ ok: true, app: "BizLaunch Studio" }));
 app.get("/runtime-config.js", (_req, res) => res.type("application/javascript").send("window.BIZLAUNCH_CONFIG=" + JSON.stringify({ supabaseUrl: process.env.SUPABASE_URL || "", supabaseAnonKey: process.env.SUPABASE_ANON_KEY || "" }) + ";"));
 
-app.post("/api/ai/generate", requireUser, async (req, res) => {
+app.post("/api/ai/generate", requireUser, aiUserLimiter, async (req, res) => {
   try {
     if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: "AI is not enabled yet. Add OPENAI_API_KEY in Render environment settings." });
-    const { businessName, businessType, location, tone } = req.body || {};
+    const body = req.body || {};
+    const businessName = typeof body.businessName === "string" ? body.businessName.trim().slice(0, 120) : "";
+    const businessType = typeof body.businessType === "string" ? body.businessType.trim().slice(0, 80) : "";
+    const location = typeof body.location === "string" ? body.location.trim().slice(0, 120) : "";
+    const tone = typeof body.tone === "string" ? body.tone.trim().slice(0, 80) : "";
     if (!businessName || !businessType) return res.status(400).json({ error: "Enter a business name and category." });
     const prompt = "Write accurate website copy for this local business. Do not invent awards, prices, certifications, experience or guarantees. Business: " + businessName + ". Category: " + businessType + ". Location: " + (location || "not supplied") + ". Tone: " + (tone || "professional and friendly") + ". Return JSON keys heroTitle, heroText, ctaText, seoTitle, seoDescription.";
     const response = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { Authorization: "Bearer " + process.env.OPENAI_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ model: process.env.OPENAI_MODEL || "gpt-4.1-mini", messages: [{ role: "system", content: "You are an expert local-business copywriter. Return valid JSON only." }, { role: "user", content: prompt }], response_format: { type: "json_object" }, temperature: 0.7 }) });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error?.message || "AI request failed.");
     res.json(JSON.parse(data.choices?.[0]?.message?.content || "{}"));
-  } catch (error) { res.status(500).json({ error: error.message || "AI generation failed." }); }
+  } catch (error) { console.error("AI generation failed:", error.name || "Error"); res.status(500).json({ error: "AI generation failed. Please try again later." }); }
 });
 
-app.post("/api/publish", requireUser, async (req, res) => {
+app.post("/api/publish", requireUser, publishUserLimiter, async (req, res) => {
   try {
     if (!process.env.NETLIFY_AUTH_TOKEN) return res.status(503).json({ error: "Publishing is not enabled yet. Add NETLIFY_AUTH_TOKEN in Render environment settings." });
     const html = req.body?.html;
@@ -61,7 +84,7 @@ app.post("/api/publish", requireUser, async (req, res) => {
     const result = await deployed.json();
     if (!deployed.ok) throw new Error(result.message || "Netlify deployment failed.");
     res.json({ url: result.ssl_url || result.url || site.ssl_url || site.url, deployId: result.id });
-  } catch (error) { res.status(500).json({ error: error.message || "Publishing failed." }); }
+  } catch (error) { console.error("Publishing failed:", error.name || "Error"); res.status(500).json({ error: "Publishing failed. Please try again later." }); }
 });
 
 app.use(express.static("public"));
