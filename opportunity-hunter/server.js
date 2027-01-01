@@ -2,6 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { runResearch } = require('./agent');
 
 const PORT = process.env.PORT || 10000;
 const APP_PASSWORD = process.env.APP_PASSWORD || 'change-this-password';
@@ -48,6 +49,17 @@ function jsonRoute(req, res, pathname) {
   }
   if (!pathname.startsWith('/api/')) return false;
   if (!authorized(req)) return send(res, 401, { error: 'Please sign in again.' });
+  if (pathname === '/api/agent/results' && req.method === 'GET') {
+    try { return send(res, 200, JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'research.json'), 'utf8'))); }
+    catch { return send(res, 200, { found: 0, results: [], note: 'No research run yet.' }); }
+  }
+  if (pathname === '/api/agent/run' && req.method === 'POST') {
+    return runResearch().then(report => {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFileSync(path.join(DATA_DIR, 'research.json'), JSON.stringify(report, null, 2));
+      send(res, 200, report);
+    }).catch(err => send(res, 502, { error: 'Research run failed: ' + err.message }));
+  }
   if (pathname === '/api/leads' && req.method === 'GET') return send(res, 200, loadLeads());
   if (pathname === '/api/leads' && req.method === 'POST') {
     return readBody(req).then(body => {
