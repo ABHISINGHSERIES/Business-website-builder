@@ -66,7 +66,8 @@ const $=id=>document.getElementById(id);
 async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{'Content-Type':'application/json','x-app-password':pass,...(opts.headers||{})}});if(r.status===401){logout();throw new Error('Session expired')}if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||'Request failed')}return r.json()}
 async function login(){const p=$('password').value;try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:p})});if(!r.ok)throw new Error('Incorrect password');pass=p;sessionStorage.setItem('oh_pass',p);$('login').classList.add('hidden');$('app').classList.remove('hidden');await refresh()}catch(e){$('loginError').textContent=e.message}}
 function logout(){pass='';sessionStorage.removeItem('oh_pass');$('app').classList.add('hidden');$('login').classList.remove('hidden')}
-function saveLocal(){localStorage.setItem('oh_leads_v1',JSON.stringify(leads))}\nasync function refresh(){leads=JSON.parse(localStorage.getItem('oh_leads_v1')||'[]');render()}
+function saveLocal(){localStorage.setItem('oh_leads_v1',JSON.stringify(leads))}
+async function refresh(){leads=JSON.parse(localStorage.getItem('oh_leads_v1')||'[]');render()}
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2200)}
 function due(x){return x.nextFollowUp && x.nextFollowUp<=new Date().toISOString().slice(0,10) && !['Won','Rejected','Closed'].includes(x.status)}
 function render(){
