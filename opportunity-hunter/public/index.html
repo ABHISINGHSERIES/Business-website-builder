@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abhi Opportunity Hunter</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a2d;--panel2:#18233a;--line:#27344d;--text:#edf3ff;--muted:#94a3bb;--blue:#78a8ff;--green:#43d6a1;--amber:#ffc46b;--red:#ff7f89}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#18294a 0,transparent 32%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:var(--blue);color:#071225;font-weight:700}button.secondary{background:#25334d;color:var(--text);border:1px solid var(--line)}button.danger{background:#482733;color:#ffdce0}button:disabled{opacity:.45;cursor:not-allowed}
+.wrap{max-width:1240px;margin:auto;padding:26px 18px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#6e9dff,#43d6a1);display:grid;place-items:center;color:#071225;font-weight:900;font-size:20px}.eyebrow{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--green);font-weight:800}.h1{font-size:clamp(24px,4vw,34px);font-weight:850;letter-spacing:-.04em}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card{background:linear-gradient(160deg,rgba(25,37,61,.96),rgba(17,25,43,.96));border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:0 12px 35px #0002}.metric{font-size:30px;font-weight:850;letter-spacing:-.04em;margin-top:5px}.label{font-size:12px;color:var(--muted)}.layout{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin-top:14px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.sectionhead h2{margin:0;font-size:17px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.field{display:flex;flex-direction:column;gap:5px;min-width:0}.field label{font-size:12px;color:var(--muted)}input,select,textarea{width:100%;background:#0c1425;color:var(--text);border:1px solid #2b3a55;border-radius:9px;padding:10px 11px;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--blue)}textarea{min-height:75px;resize:vertical}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.full{grid-column:1/-1}.tabs{display:flex;gap:7px;flex-wrap:wrap}.tab{background:#1a2942;color:var(--muted);border:1px solid var(--line)}.tab.active{background:#d8e7ff;color:#101c32}.lead{border:1px solid var(--line);background:#101a2d;border-radius:12px;padding:13px;margin-bottom:9px}.leadtop{display:flex;justify-content:space-between;gap:12px}.leadname{font-weight:800}.pill{display:inline-block;padding:3px 8px;border-radius:99px;background:#23334e;color:#bcd2f6;font-size:11px}.pill.green{background:#153c35;color:#8cf0c8}.pill.amber{background:#46351d;color:#ffd28b}.small{font-size:12px}.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.actions button{padding:7px 10px;font-size:12px}.searchtile{background:#0f192b;border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:9px}.searchtile h3{margin:0 0 5px;font-size:14px}.notice{border:1px solid #5b4b2d;background:#2b2418;color:#ffe0a8;border-radius:12px;padding:12px;font-size:12px;margin-top:14px}.login{max-width:430px;margin:12vh auto;padding:24px}.hidden{display:none!important}.empty{text-align:center;padding:30px;color:var(--muted)}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#e6efff;color:#0c1729;padding:10px 16px;border-radius:10px;box-shadow:0 8px 30px #0005;display:none;z-index:5}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}@media(max-width:520px){.formgrid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.wrap{padding:18px 12px 40px}}
+</style></head>
+<body>
+<div id="login" class="card login">
+ <div class="brand"><div class="logo">A</div><div><div class="eyebrow">Private workspace</div><div class="h1">Opportunity Hunter</div></div></div>
+ <p class="muted">Sign in to manage job applications and freelance prospects.</p>
+ <div class="field"><label>Workspace password</label><input id="password" type="password" autocomplete="current-password" placeholder="Enter your app password"></div>
+ <button style="width:100%;margin-top:12px" onclick="login()">Unlock workspace</button><p id="loginError" class="small" style="color:var(--red)"></p>
+</div>
+<div id="app" class="wrap hidden">
+ <header class="top"><div class="brand"><div class="logo">A</div><div><div class="eyebrow">Personal growth workspace</div><div class="h1">Abhi Opportunity Hunter</div><div class="muted small">Jobs • Clients • Outreach • Follow-ups</div></div></div><div class="row"><button class="secondary" onclick="exportData()">Export backup</button><button class="secondary" onclick="logout()">Lock</button></div></header>
+ <div class="grid">
+  <div class="card"><div class="label">Total opportunities</div><div class="metric" id="mTotal">0</div><div class="small muted">Jobs + clients</div></div>
+  <div class="card"><div class="label">Active conversations</div><div class="metric" id="mActive">0</div><div class="small muted">Contacted / replied / interview</div></div>
+  <div class="card"><div class="label">Follow-ups due</div><div class="metric" id="mDue">0</div><div class="small muted">Today or overdue</div></div>
+  <div class="card"><div class="label">Won / interviews</div><div class="metric" id="mWon">0</div><div class="small muted">Offers and paid clients</div></div>
+ </div>
+ <div class="layout">
+  <section class="card">
+   <div class="sectionhead"><h2>Add an opportunity</h2><span class="pill green">Your pipeline</span></div>
+   <form id="leadForm" class="formgrid">
+    <div class="field"><label>Type</label><select name="type"><option value="client">Freelance client</option><option value="job">Job opportunity</option></select></div>
+    <div class="field"><label>Contact / company / role</label><input name="name" required placeholder="e.g. Bright Media Studio"></div>
+    <div class="field"><label>Service or job title</label><input name="role" placeholder="Video editing / IT support"></div>
+    <div class="field"><label>Company</label><input name="company" placeholder="Company name"></div>
+    <div class="field"><label>Location</label><input name="location" value="Gurugram / Delhi"></div>
+    <div class="field"><label>Email</label><input name="email" type="email" placeholder="Public business email"></div>
+    <div class="field"><label>Phone / WhatsApp</label><input name="phone" placeholder="Public business number"></div>
+    <div class="field"><label>Source URL</label><input name="source" type="url" placeholder="Job or business listing URL"></div>
+    <div class="field"><label>Website</label><input name="website" type="url" placeholder="https://..."></div>
+    <div class="field"><label>Next follow-up</label><input name="nextFollowUp" type="date"></div>
+    <div class="field full"><label>Notes</label><textarea name="notes" placeholder="Why this is a fit, what they need, salary / budget, next step..."></textarea></div>
+    <div class="full"><button type="submit">Add to pipeline</button></div>
+   </form>
+  </section>
+  <section class="card">
+   <div class="sectionhead"><h2>Opportunity finder</h2><span class="pill">Open web searches</span></div>
+   <p class="muted small">Open targeted searches, review the results, then save genuine opportunities to your pipeline. No fake or scraped contact details.</p>
+   <div class="searchtile"><h3>Find better jobs</h3><p class="muted small">Customer support, IT support, junior web roles in Gurugram, Delhi and remote India.</p><div class="actions"><button onclick="searchWeb('customer support jobs Gurugram Delhi salary')">Customer support</button><button class="secondary" onclick="searchWeb('IT support jobs Gurugram Delhi fresher')">IT support</button><button class="secondary" onclick="searchWeb('junior web developer jobs Gurugram Delhi fresher')">Web developer</button></div></div>
+   <div class="searchtile"><h3>Find freelance clients</h3><p class="muted small">Businesses and creators who may need editing, thumbnails or websites.</p><div class="actions"><button onclick="searchWeb('YouTube creators Gurugram Delhi video editing contact')">Creators</button><button class="secondary" onclick="searchWeb('small businesses Gurugram website design contact')">Small businesses</button><button class="secondary" onclick="searchWeb('local businesses Delhi social media video editing')">Local businesses</button></div></div>
+   <div class="searchtile"><h3>Job board shortcuts</h3><div class="actions"><button class="secondary" onclick="openUrl('https://www.naukri.com/')">Naukri</button><button class="secondary" onclick="openUrl('https://www.linkedin.com/jobs/')">LinkedIn Jobs</button><button class="secondary" onclick="openUrl('https://in.indeed.com/')">Indeed India</button></div></div>
+   <div class="notice"><b>Safety:</b> Verify every listing and contact. Never pay recruitment fees, share OTPs, or send identity documents to unverified recruiters. This app drafts outreach but does not send messages automatically.</div>
+  </section>
+ </div>
+ <section class="card" style="margin-top:14px">
+  <div class="sectionhead"><h2>Your pipeline</h2><div class="tabs"><button class="tab active" data-filter="all" onclick="setFilter('all',this)">All</button><button class="tab" data-filter="job" onclick="setFilter('job',this)">Jobs</button><button class="tab" data-filter="client" onclick="setFilter('client',this)">Clients</button><button class="tab" data-filter="due" onclick="setFilter('due',this)">Follow-ups due</button></div></div>
+  <div class="row" style="margin-bottom:12px"><input id="search" placeholder="Search name, company, role or notes..." oninput="render()" style="max-width:420px"><select id="statusFilter" onchange="render()" style="max-width:190px"><option value="">All statuses</option><option>New</option><option>Contacted</option><option>Replied</option><option>Interview</option><option>Proposal sent</option><option>Won</option><option>Rejected</option><option>Closed</option></select></div>
+  <div id="leads"></div>
+ </section>
+ <p class="muted small" style="text-align:center;margin-top:18px">Abhi Opportunity Hunter • Private lead tracker • Keep your backup exports safe.</p>
+</div>
+<div id="toast" class="toast"></div>
+<script>
+let pass=sessionStorage.getItem('oh_pass')||'', leads=[], filter='all';
+const $=id=>document.getElementById(id);
+async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{'Content-Type':'application/json','x-app-password':pass,...(opts.headers||{})}});if(r.status===401){logout();throw new Error('Session expired')}if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||'Request failed')}return r.json()}
+async function login(){const p=$('password').value;try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:p})});if(!r.ok)throw new Error('Incorrect password');pass=p;sessionStorage.setItem('oh_pass',p);$('login').classList.add('hidden');$('app').classList.remove('hidden');await refresh()}catch(e){$('loginError').textContent=e.message}}
+function logout(){pass='';sessionStorage.removeItem('oh_pass');$('app').classList.add('hidden');$('login').classList.remove('hidden')}
+async function refresh(){leads=await api('/api/leads');render()}
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2200)}
+function due(x){return x.nextFollowUp && x.nextFollowUp<=new Date().toISOString().slice(0,10) && !['Won','Rejected','Closed'].includes(x.status)}
+function render(){
+ const today=new Date().toISOString().slice(0,10), active=leads.filter(x=>['Contacted','Replied','Interview','Proposal sent'].includes(x.status)).length;
+ $('mTotal').textContent=leads.length;$('mActive').textContent=active;$('mDue').textContent=leads.filter(due).length;$('mWon').textContent=leads.filter(x=>x.status==='Won'||x.status==='Interview').length;
+ const q=$('search').value.toLowerCase(), st=$('statusFilter').value;
+ const items=leads.filter(x=>(filter==='all'||(filter==='due'?due(x):x.type===filter))&&(!st||x.status===st)&&[x.name,x.company,x.role,x.notes,x.location].join(' ').toLowerCase().includes(q));
+ $('leads').innerHTML=items.length?items.map(x=>`<article class="lead"><div class="leadtop"><div><div class="leadname">${esc(x.name||x.company||x.role)} <span class="pill ${x.type==='job'?'amber':'green'}">${x.type==='job'?'JOB':'CLIENT'}</span></div><div class="muted small">${esc([x.role,x.company,x.location].filter(Boolean).join(' • '))}</div></div><select aria-label="Status" onchange="update('${x.id}',{status:this.value})" style="width:auto;max-width:145px"><option ${x.status==='New'?'selected':''}>New</option><option ${x.status==='Contacted'?'selected':''}>Contacted</option><option ${x.status==='Replied'?'selected':''}>Replied</option><option ${x.status==='Interview'?'selected':''}>Interview</option><option ${x.status==='Proposal sent'?'selected':''}>Proposal sent</option><option ${x.status==='Won'?'selected':''}>Won</option><option ${x.status==='Rejected'?'selected':''}>Rejected</option><option ${x.status==='Closed'?'selected':''}>Closed</option></select></div><div class="muted small" style="margin-top:7px">${x.email?esc(x.email)+' • ':''}${x.phone?esc(x.phone)+' • ':''}${x.nextFollowUp?'Follow-up: '+esc(x.nextFollowUp):'No follow-up date'} ${due(x)?'<span class="pill amber">DUE</span>':''}</div><div class="muted small" style="margin-top:5px">${esc(x.notes||'No notes yet')}</div><div class="actions"><button onclick="draft('${x.id}')">Draft message</button>${x.source?'<button class="secondary" onclick="openUrl(\''+attr(x.source)+'\')">Open source</button>':''}${x.email?'<button class="secondary" onclick="emailDraft(\''+attr(x.email)+'\',\''+attr(x.id)+'\')">Gmail compose</button>':''}<button class="secondary" onclick="editLead('${x.id}')">Edit</button><button class="danger" onclick="removeLead('${x.id}')">Delete</button></div></article>`).join(''):'<div class="empty">No matching opportunities yet. Use the finder or add your first lead above.</div>';
+}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function attr(s){return String(s||'').replace(/\\/g,'').replace(/'/g,'%27')}
+function setFilter(f,b){filter=f;document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');render()}
+function searchWeb(q){openUrl('https://www.google.com/search?q='+encodeURIComponent(q))}
+function openUrl(u){window.open(u,'_blank','noopener,noreferrer')}
+$('leadForm').addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));try{await api('/api/leads',{method:'POST',body:JSON.stringify(data)});e.target.reset();e.target.location.value='Gurugram / Delhi';await refresh();toast('Opportunity saved')}catch(err){toast(err.message)}});
+async function update(id,data){try{await api('/api/leads/'+id,{method:'PATCH',body:JSON.stringify(data)});await refresh();toast('Updated')}catch(e){toast(e.message)}}
+async function removeLead(id){if(!confirm('Delete this opportunity?'))return;await api('/api/leads/'+id,{method:'DELETE'});await refresh();toast('Deleted')}
+function editLead(id){const x=leads.find(y=>y.id===id);if(!x)return;const notes=prompt('Update notes:',x.notes||'');if(notes!==null)update(id,{notes})}
+function draft(id){const x=leads.find(y=>y.id===id);if(!x)return;let subject,body;if(x.type==='job'){subject='Application for '+(x.role||'the opportunity');body='Hello '+(x.name||'Hiring Team')+',\n\nI am interested in the '+(x.role||'position')+' opportunity'+(x.company?' at '+x.company:'')+'. I have a BCA background and skills in communication, MS Office, HTML, C/C++ and digital content editing. I would appreciate the opportunity to share my resume and discuss how I could contribute.\n\nThank you,\nAbhi Singh';}else{subject='Video editing / digital content support';body='Hello '+(x.name||x.company||'there')+',\n\nI came across your work and wanted to ask whether you need support with YouTube video editing, Shorts or thumbnail design. I can share relevant samples and discuss a small paid trial if useful.\n\nWould you be open to seeing a few examples?\n\nRegards,\nAbhi Singh';}const text='Subject: '+subject+'\n\n'+body;navigator.clipboard?.writeText(text).then(()=>toast('Message copied')).catch(()=>{});alert(text)}
+function emailDraft(email,id){const x=leads.find(y=>y.id===id);const subject=encodeURIComponent(x.type==='job'?'Application: '+(x.role||'Opportunity'):'Video editing / digital content support');const body=encodeURIComponent(x.type==='job'?'Hello,\n\nI am interested in the '+(x.role||'position')+' opportunity. I have a BCA background and skills in communication, MS Office, HTML, C/C++ and digital content editing. I would appreciate the opportunity to share my resume.\n\nRegards,\nAbhi Singh':'Hello,\n\nI would like to offer support with video editing, Shorts and thumbnail design. I can share samples and discuss a small paid trial.\n\nRegards,\nAbhi Singh');openUrl('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(email)+'&su='+subject+'&body='+body)}
+function exportData(){const blob=new Blob([JSON.stringify(leads,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='abhi-opportunity-hunter-backup.json';a.click();URL.revokeObjectURL(a.href)}
+if(pass){$('password').value=pass;login()}
+</script></body></html>
