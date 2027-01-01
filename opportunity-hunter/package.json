@@ -1,0 +1,8 @@
+{
+  "name": "abhi-opportunity-hunter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private job and freelance client pipeline dashboard",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
