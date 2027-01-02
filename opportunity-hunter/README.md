@@ -26,3 +26,19 @@ Deploy this folder as a Node web service. Set `APP_PASSWORD` as a private enviro
 
 ## Safety
 The app does not automatically send emails, WhatsApp messages or job applications. It creates drafts and opens compose screens so the user can review and send. Verify every listing and contact, and never pay a recruiter for a job.
+
+
+## Current integrations and setup
+
+The dashboard now includes public job-board research, an AI assistant endpoint, a manual customer-support ticket inbox and an integration-health panel.
+
+Set these values in Render → abhi-opportunity-hunter → Environment (never commit real secrets):
+- `APP_PASSWORD`: required private workspace password.
+- `GEMINI_API_KEY`: enables the AI assistant.
+- `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`: reserved for server-side database persistence; keep the service-role key server-only.
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`: required before a standalone website can access Gmail. The ChatGPT Gmail connection does not automatically transfer to this website.
+- `SUPPORT_WEBHOOK_SECRET`: optional shared secret for a future external support-channel webhook.
+
+The customer ticket form currently accepts manually pasted enquiries. It is not connected to WhatsApp, a live website chat or a business inbox. The local JSON store on Render may be lost on restart/redeploy; do not rely on it as permanent storage until the Supabase server credentials are configured and persistence code is enabled.
+
+The AI assistant and external actions must be reviewed by a human. This app does not auto-submit job applications or send customer emails.
