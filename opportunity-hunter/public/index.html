@@ -78,6 +78,18 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
   <div id="integrationStatus" class="row"><span class="pill">Checking…</span></div>
  </section>
  <section class="card" style="margin-top:14px">
+  <div class="sectionhead"><h2>Pending setup options</h2><button class="secondary" id="pendingToggle" onclick="togglePending()">Show pending setup</button></div>
+  <p class="muted small">These are the remaining connections needed to turn this dashboard into a fully connected agent. Add credentials only in Render's private Environment settings, never in chat or GitHub.</p>
+  <div id="pendingSetup" class="hidden">
+   <div class="lead"><div class="leadtop"><b>1. Gemini AI assistant</b><span class="pill amber">API key required</span></div><p class="muted small">Add <code>GEMINI_API_KEY</code> to Render. Create a free Gemini API key in Google AI Studio. The assistant will then answer inside this dashboard.</p><div class="actions"><button onclick="openUrl('https://aistudio.google.com/app/apikey')">Get Gemini API key</button><button class="secondary" onclick="openUrl('https://dashboard.render.com/web/srv-dcrobb7b9u1s73b8ua0g')">Add in Render</button></div></div>
+   <div class="lead"><div class="leadtop"><b>2. Gmail connection</b><span class="pill amber">Google OAuth required</span></div><p class="muted small">Add <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code> and <code>GOOGLE_REFRESH_TOKEN</code>. This website needs its own Google OAuth consent and refresh token; the ChatGPT Gmail connection is separate.</p><div class="actions"><button onclick="openUrl('https://console.cloud.google.com/apis/credentials')">Google Cloud credentials</button><button class="secondary" onclick="openUrl('https://dashboard.render.com/web/srv-dcrobb7b9u1s73b8ua0g')">Add in Render</button></div></div>
+   <div class="lead"><div class="leadtop"><b>3. Supabase permanent storage</b><span class="pill amber">Server connection required</span></div><p class="muted small">Tables and row-level security are created. Add <code>SUPABASE_URL</code> and <code>SUPABASE_SERVICE_ROLE_KEY</code> in Render, then connect the app's save/read routes. Keep the service-role key private.</p><div class="actions"><button onclick="openUrl('https://supabase.com/dashboard/project/uypffretwxridxqjhodg/settings/api')">Supabase API settings</button><button class="secondary" onclick="openUrl('https://dashboard.render.com/web/srv-dcrobb7b9u1s73b8ua0g')">Add in Render</button></div></div>
+   <div class="lead"><div class="leadtop"><b>4. Customer support channel</b><span class="pill amber">Choose a channel</span></div><p class="muted small">Ticket intake currently works manually. Choose the channel you want connected first. WhatsApp requires a WhatsApp Business Platform account; website chat can use a webhook endpoint.</p><div class="actions"><button onclick="chooseSupport('WhatsApp Business')">WhatsApp Business</button><button class="secondary" onclick="chooseSupport('Website live chat')">Website live chat</button></div><p id="supportChoice" class="small muted"></p></div>
+   <div class="lead"><div class="leadtop"><b>5. Daily report delivery</b><span class="pill amber">Email delivery pending</span></div><p class="muted small">The 8 AM automation is scheduled in ChatGPT. Sending a report from this website requires Gmail OAuth or a separate email provider and a scheduled server job.</p><div class="actions"><button class="secondary" onclick="openUrl('https://dashboard.render.com/web/srv-dcrobb7b9u1s73b8ua0g')">Render settings</button></div></div>
+   <div class="notice"><b>Important:</b> Job applications and customer replies remain approval-based. The app will prepare drafts and show them for review; it will not submit or send them silently.</div>
+  </div>
+ </section>
+ <section class="card" style="margin-top:14px">
   <div class="sectionhead"><h2>Your pipeline</h2><div class="tabs"><button class="tab active" data-filter="all" onclick="setFilter('all',this)">All</button><button class="tab" data-filter="job" onclick="setFilter('job',this)">Jobs</button><button class="tab" data-filter="client" onclick="setFilter('client',this)">Clients</button><button class="tab" data-filter="due" onclick="setFilter('due',this)">Follow-ups due</button></div></div>
   <div class="row" style="margin-bottom:12px"><input id="search" placeholder="Search name, company, role or notes..." oninput="render()" style="max-width:420px"><select id="statusFilter" onchange="render()" style="max-width:190px"><option value="">All statuses</option><option>New</option><option>Ready to apply</option><option>Applied</option><option>Outreach sent</option><option>Contacted</option><option>Replied</option><option>Interview</option><option>Offer</option><option>Proposal sent</option><option>Won</option><option>Rejected</option><option>Closed</option></select></div>
   <div id="leads"></div>
@@ -121,6 +133,13 @@ async function runAgent(){
   $('agentSummary').textContent=report.found+' matching listings found across '+report.sources.join(', ')+'. '+(report.errors.length?'Some sources failed: '+report.errors.join(' | '):'All checked sources responded.');
   $('agentResults').innerHTML=report.results.slice(0,25).map(x=>'<article class="lead"><div class="leadtop"><div><b>'+esc(x.title)+'</b><div class="muted small">'+esc(x.company)+' • '+esc(x.location)+' • '+esc(x.source)+'</div></div><span class="pill green">Fit '+x.score+'/100</span></div><div class="muted small">'+esc((x.reasons||[]).join(' · '))+'</div><div class="actions"><button class="secondary" onclick="openUrl(\''+attr(x.url)+'\')">View listing</button></div></article>').join('')||'<div class="empty">No matching public listings found in this run.</div>';
  }catch(e){$('agentStatus').textContent='Run failed';$('agentSummary').textContent=e.message;}
+}
+function togglePending(){
+ const el=$('pendingSetup'),btn=$('pendingToggle');const opening=el.classList.contains('hidden');
+ el.classList.toggle('hidden');btn.textContent=opening?'Hide pending setup':'Show pending setup';
+}
+function chooseSupport(channel){
+ $('supportChoice').textContent='Selected: '+channel+'. This is a setup preference only; no account has been connected yet.';
 }
 async function loadStatus(){
  try{
