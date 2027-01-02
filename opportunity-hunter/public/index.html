@@ -52,6 +52,31 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
    <div class="notice"><b>Privacy & safety:</b> Lead data is saved in this browser only (not synced). Export backups regularly. Verify every listing and contact. Never pay recruitment fees, share OTPs, or send identity documents to unverified recruiters. This app drafts outreach but does not send messages automatically.</div>
   </section>
  </div>
+ <div class="layout">
+  <section class="card">
+   <div class="sectionhead"><h2>AI personal assistant</h2><span class="pill" id="aiState">Checking connection…</span></div>
+   <p class="muted small">Ask for job-application help, resume wording, research, planning or a draft. The assistant does not send messages or apply for jobs.</p>
+   <div class="field"><label>Your request</label><textarea id="aiPrompt" placeholder="e.g. Help me prepare for a customer success interview tomorrow…"></textarea></div>
+   <div class="actions"><button onclick="askAssistant()">Ask AI assistant</button></div>
+   <pre id="aiAnswer" class="lead" style="white-space:pre-wrap;min-height:70px"></pre>
+  </section>
+  <section class="card">
+   <div class="sectionhead"><h2>Customer support inbox</h2><span class="pill">Manual intake</span></div>
+   <p class="muted small">Add a customer enquiry here to track it and prepare a response. A public website/contact channel is not connected yet.</p>
+   <form id="ticketForm" class="formgrid">
+    <div class="field"><label>Customer name</label><input name="customer" placeholder="Customer name"></div>
+    <div class="field"><label>Customer email</label><input name="email" type="email" placeholder="name@example.com"></div>
+    <div class="field full"><label>Subject</label><input name="subject" required placeholder="Order / booking / question"></div>
+    <div class="field full"><label>Message</label><textarea name="message" required placeholder="Paste the customer message…"></textarea></div>
+    <div class="full"><button type="submit">Save support ticket</button></div>
+   </form>
+   <div id="ticketList" class="small muted" style="margin-top:12px">No tickets loaded.</div>
+  </section>
+ </div>
+ <section class="card" style="margin-top:14px">
+  <div class="sectionhead"><h2>Integration health</h2><button class="secondary" onclick="loadStatus()">Refresh status</button></div>
+  <div id="integrationStatus" class="row"><span class="pill">Checking…</span></div>
+ </section>
  <section class="card" style="margin-top:14px">
   <div class="sectionhead"><h2>Your pipeline</h2><div class="tabs"><button class="tab active" data-filter="all" onclick="setFilter('all',this)">All</button><button class="tab" data-filter="job" onclick="setFilter('job',this)">Jobs</button><button class="tab" data-filter="client" onclick="setFilter('client',this)">Clients</button><button class="tab" data-filter="due" onclick="setFilter('due',this)">Follow-ups due</button></div></div>
   <div class="row" style="margin-bottom:12px"><input id="search" placeholder="Search name, company, role or notes..." oninput="render()" style="max-width:420px"><select id="statusFilter" onchange="render()" style="max-width:190px"><option value="">All statuses</option><option>New</option><option>Ready to apply</option><option>Applied</option><option>Outreach sent</option><option>Contacted</option><option>Replied</option><option>Interview</option><option>Offer</option><option>Proposal sent</option><option>Won</option><option>Rejected</option><option>Closed</option></select></div>
@@ -64,7 +89,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
 let pass=sessionStorage.getItem('oh_pass')||'', leads=[], filter='all';
 const $=id=>document.getElementById(id);
 async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{'Content-Type':'application/json','x-app-password':pass,...(opts.headers||{})}});if(r.status===401){logout();throw new Error('Session expired')}if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||'Request failed')}return r.json()}
-async function login(){const p=$('password').value;try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:p})});if(!r.ok)throw new Error('Incorrect password');pass=p;sessionStorage.setItem('oh_pass',p);$('login').classList.add('hidden');$('app').classList.remove('hidden');await refresh()}catch(e){$('loginError').textContent=e.message}}
+async function login(){const p=$('password').value;try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:p})});if(!r.ok)throw new Error('Incorrect password');pass=p;sessionStorage.setItem('oh_pass',p);$('login').classList.add('hidden');$('app').classList.remove('hidden');await refresh();await loadStatus();await loadTickets()}catch(e){$('loginError').textContent=e.message}}
 function logout(){pass='';sessionStorage.removeItem('oh_pass');$('app').classList.add('hidden');$('login').classList.remove('hidden')}
 function saveLocal(){localStorage.setItem('oh_leads_v1',JSON.stringify(leads))}
 async function refresh(){leads=JSON.parse(localStorage.getItem('oh_leads_v1')||'[]');render()}
@@ -97,6 +122,29 @@ async function runAgent(){
   $('agentResults').innerHTML=report.results.slice(0,25).map(x=>'<article class="lead"><div class="leadtop"><div><b>'+esc(x.title)+'</b><div class="muted small">'+esc(x.company)+' • '+esc(x.location)+' • '+esc(x.source)+'</div></div><span class="pill green">Fit '+x.score+'/100</span></div><div class="muted small">'+esc((x.reasons||[]).join(' · '))+'</div><div class="actions"><button class="secondary" onclick="openUrl(\''+attr(x.url)+'\')">View listing</button></div></article>').join('')||'<div class="empty">No matching public listings found in this run.</div>';
  }catch(e){$('agentStatus').textContent='Run failed';$('agentSummary').textContent=e.message;}
 }
+async function loadStatus(){
+ try{
+  const s=await api('/api/status');
+  const labels=[['Web app',s.app],['Job research',s.jobResearch],['Gemini AI',s.aiAssistant],['Gmail',s.gmail],['Supabase storage',s.supabase],['Customer channel',s.customerSupport]];
+  $('integrationStatus').innerHTML=labels.map(([n,v])=>'<span class="pill '+(v==='configured'||v==='online'?'green':'amber')+'">'+esc(n)+': '+esc(v)+'</span>').join('');
+  $('aiState').textContent=s.aiAssistant==='configured'?'AI connected':'API key needed';
+ }catch(e){$('integrationStatus').textContent=e.message}
+}
+async function askAssistant(){
+ const prompt=$('aiPrompt').value.trim(); if(!prompt)return toast('Enter a request');
+ $('aiAnswer').textContent='Thinking…';
+ try{const r=await api('/api/assistant/chat',{method:'POST',body:JSON.stringify({message:prompt})});$('aiAnswer').textContent=r.answer||'No response';}
+ catch(e){$('aiAnswer').textContent=e.message;}
+}
+async function loadTickets(){
+ try{const t=await api('/api/support/tickets');$('ticketList').innerHTML=t.length?t.slice(0,10).map(x=>'<div class="lead"><b>'+esc(x.subject)+'</b><div>'+esc(x.customer||'Customer')+' · '+esc(x.status)+'</div><div>'+esc(x.message)+'</div></div>').join(''):'No tickets yet.';}
+ catch(e){$('ticketList').textContent=e.message;}
+}
+$('ticketForm').addEventListener('submit',async e=>{
+ e.preventDefault();const data=Object.fromEntries(new FormData(e.target));
+ try{await api('/api/support/tickets',{method:'POST',body:JSON.stringify(data)});e.target.reset();await loadTickets();toast('Support ticket saved');}
+ catch(err){toast(err.message)}
+});
 function exportData(){const blob=new Blob([JSON.stringify(leads,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='abhi-opportunity-hunter-backup.json';a.click();URL.revokeObjectURL(a.href)}
 if(pass){$('password').value=pass;login()}
 </script></body></html>
