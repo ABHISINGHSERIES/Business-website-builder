@@ -68,10 +68,12 @@ function jsonRoute(req, res, pathname) {
     }).catch(err => send(res, 502, { error: 'AI request failed: ' + err.message }));
   }
   if (pathname === '/api/support/tickets' && req.method === 'GET') {
+    if (!authorized(req)) return send(res, 401, { error: 'Please sign in again.' });
     try { return send(res, 200, JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'tickets.json'), 'utf8'))); }
     catch { return send(res, 200, []); }
   }
   if (pathname === '/api/support/tickets' && req.method === 'POST') {
+    if (!authorized(req)) return send(res, 401, { error: 'Please sign in again.' });
     return readBody(req).then(body => {
       const ticket = { id: crypto.randomUUID(), customer: clean(body.customer, 120), email: clean(body.email, 180), subject: clean(body.subject, 200), message: clean(body.message, 5000), status: 'New', createdAt: new Date().toISOString() };
       if (!ticket.subject || !ticket.message) return send(res, 400, { error: 'Subject and message are required.' });
