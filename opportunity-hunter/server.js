@@ -39,6 +39,48 @@ function authorized(req) {
 function clean(v, max=500) { return String(v ?? '').trim().slice(0, max); }
 function jsonRoute(req, res, pathname) {
   if (pathname === '/api/health') return send(res, 200, { ok: true, app: 'Abhi Opportunity Hunter' });
+  if (pathname === '/api/status' && req.method === 'GET') {
+    if (!authorized(req)) return send(res, 401, { error: 'Please sign in again.' });
+    return send(res, 200, {
+      app: 'online',
+      jobResearch: 'configured',
+      aiAssistant: process.env.GEMINI_API_KEY ? 'configured' : 'needs_GEMINI_API_KEY',
+      gmail: process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.GOOGLE_REFRESH_TOKEN ? 'configured' : 'needs_Google_OAuth_credentials',
+      supabase: process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY ? 'configured' : 'needs_Supabase_server_credentials',
+      customerSupport: process.env.SUPPORT_WEBHOOK_SECRET ? 'configured' : 'manual_ticket_mode',
+      storage: process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY ? 'database' : 'temporary_local_files'
+    });
+  }
+  if (pathname === '/api/assistant/chat' && req.method === 'POST') {
+    if (!authorized(req)) return send(res, 401, { error: 'Please sign in again.' });
+    if (!process.env.GEMINI_API_KEY) return send(res, 503, { error: 'AI assistant is waiting for GEMINI_API_KEY in Render environment variables.' });
+    return readBody(req).then(async body => {
+      const message = clean(body.message, 6000);
+      if (!message) return send(res, 400, { error: 'Enter a message.' });
+      const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(process.env.GEMINI_API_KEY), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'You are Abhi Singh’s practical personal assistant. Help with job search, BCA fresher applications, freelance video editing, inbox planning and daily tasks. Be truthful, do not invent facts or claim to have sent applications/emails. Never request passwords or OTPs. Ask for approval before external actions.\n\nUser request: ' + message }] }], generationConfig: { temperature: 0.35, maxOutputTokens: 1200 } })
+      });
+      const data = await response.json();
+      if (!response.ok) return send(res, 502, { error: 'Gemini request failed with HTTP ' + response.status });
+      const answer = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('\n').trim();
+      return send(res, 200, { answer: answer || 'No answer returned.' });
+    }).catch(err => send(res, 502, { error: 'AI request failed: ' + err.message }));
+  }
+  if (pathname === '/api/support/tickets' && req.method === 'GET') {
+    try { return send(res, 200, JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'tickets.json'), 'utf8'))); }
+    catch { return send(res, 200, []); }
+  }
+  if (pathname === '/api/support/tickets' && req.method === 'POST') {
+    return readBody(req).then(body => {
+      const ticket = { id: crypto.randomUUID(), customer: clean(body.customer, 120), email: clean(body.email, 180), subject: clean(body.subject, 200), message: clean(body.message, 5000), status: 'New', createdAt: new Date().toISOString() };
+      if (!ticket.subject || !ticket.message) return send(res, 400, { error: 'Subject and message are required.' });
+      const pathName = path.join(DATA_DIR, 'tickets.json');
+      let tickets = []; try { tickets = JSON.parse(fs.readFileSync(pathName, 'utf8')); } catch {}
+      tickets.unshift(ticket); fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(pathName, JSON.stringify(tickets, null, 2));
+      return send(res, 201, ticket);
+    }).catch(() => send(res, 400, { error: 'Invalid request' }));
+  }
   if (pathname === '/api/login' && req.method === 'POST') {
     return readBody(req).then(body => {
       const supplied = Buffer.from(String(body.password || ''));
